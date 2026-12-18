@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.env
+
+sinonimlar.txt
+data/
+models/
+*.safetensors
+*.bin
