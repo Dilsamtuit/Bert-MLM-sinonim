@@ -5,6 +5,7 @@ __pycache__/
 .env
 
 sinonimlar.txt
+imo_ishora_lugati.txt
 data/
 models/
 *.safetensors

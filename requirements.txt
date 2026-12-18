@@ -1,2 +1,4 @@
 torch>=2.2
+requests>=2.31
+pyarrow>=16
 transformers>=4.45,<5

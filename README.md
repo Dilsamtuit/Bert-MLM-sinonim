@@ -49,3 +49,14 @@ Top-k foizlarda. Vaqt modelni yuklashsiz bitta so‘rov uchun millisekundlarda.
 | Digitaluz 18 keng | mBERT |0|0|5.6|11.1|0.051|2016.12|
 
 Oddiy rejimda ko‘pi bilan 4 variant, keng rejimda 114 ta so‘z bor. Qamrov mos ravishda sun’iy to‘plamda 23/24 va Digitaluz’da 18/18. Bular kichik tajriba natijalari. Imo-ishora tarjimasi baholanmagan.
+
+## Digitaluz MLM va SBERT tajribasi
+
+[Word maqolasi](Maqola_IMRAD.docx) · 18 tabiiy va 24 sun’iy gap. Birinchi bosqichdagi uchlik Top-1 natijasi 16/18 va 16/24. Mustaqil tasdiqlash zarur.
+
+Mahalliy data/clean Parquet fayllari, data/10000.json, data/digitaluz.tsv, data/test.tsv va lug‘atlar kerak. CUDA BF16 muhitida train_mlm.py, compare_sbert.py, ensemble.py, round2.py, ensemble2.py ketma-ket bajariladi. Word faylini yaratish uchun python-docx va article_build.py ishlatiladi.
+
+```python
+from ensemble import recommend
+print(recommend("Bu chiroyli bog‘.", "chiroyli"))
+```

@@ -4,6 +4,9 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
+from adapt import adapt
+
+NGRAMS = ("unigram", "bigram", "trigram")
 
 LEXICON = Path(__file__).with_name("sinonimlar.txt")
 MODEL = "google-bert/bert-base-multilingual-cased"
@@ -32,11 +35,16 @@ def candidates(word, path=LEXICON):
 
 
 @lru_cache(maxsize=1)
+def load_counts():
+    import json
+    from corpus import DATA
+    return json.loads((DATA/"ngrams.json").read_text(encoding="utf8"))
+
+
+@lru_cache(maxsize=1)
 def load_model(name):
-    if name == "bigram":
-        import json
-        from corpus import DATA
-        return json.loads((DATA/"counts.json").read_text(encoding="utf8"))
+    if name in NGRAMS:
+        return load_counts()
     import torch
     from transformers import AutoModelForMaskedLM, AutoTokenizer
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -87,9 +95,9 @@ def suggest(text, word, occurrence=1, model_name=MODEL, path=LEXICON, wide=False
         start = match.start()
         sentence = text[:start] + option + text[match.end():]
         value = 0
-        if model_name == "bigram":
+        if model_name in NGRAMS:
             from corpus import rank
-            value = rank(load_model(model_name), text[:start], option, text[match.end():])
+            value = rank(load_model(model_name), text[:start], option, text[match.end():], model_name)
         elif model_name:
             value = score(sentence, start, start + len(option), *load_model(model_name))
         if math.isfinite(value):
@@ -121,9 +129,10 @@ def gui():
         entry.insert(0, initial)
         entry.pack(fill="x")
         fields.append(entry)
-    ranked = tk.BooleanVar()
-    ttk.Checkbutton(frame, text="BERT bilan saralash (ilk yuklashda internet kerak)",
-                    variable=ranked).pack(anchor="w", pady=12)
+    mode = ttk.Combobox(frame, values=("Gapni moslash", "Lug‘at", *NGRAMS, "BERT"),
+                        state="readonly")
+    mode.current(0)
+    mode.pack(fill="x", pady=12)
     output = tk.StringVar()
 
     def run():
@@ -131,10 +140,17 @@ def gui():
         if not number.isdecimal() or len(number) > 6:
             output.set("Takror raqamini kiriting.")
             return
-        use_bert = ranked.get()
+        choice = mode.get()
+        if mode.current() == 0:
+            try:
+                output.set(adapt(text, synonyms=LEXICON))
+            except ValueError as exc:
+                output.set(str(exc))
+            return
+        model = MODEL if choice == "BERT" else choice if choice in NGRAMS else None
         button.config(state="disabled")
         output.set("Hisoblanmoqda…")
-        job = pool.submit(suggest, text, word, int(number), MODEL if use_bert else None)
+        job = pool.submit(suggest, text, word, int(number), model)
 
         def finish():
             if not job.done():
@@ -142,12 +158,12 @@ def gui():
                 return
             button.config(state="normal")
             try:
-                output.set(display(job.result(), use_bert))
+                output.set(display(job.result(), bool(model)))
             except Exception as exc:
                 output.set(str(exc)[:400])
         finish()
 
-    button = ttk.Button(frame, text="Sinonimlarni topish", command=run)
+    button = ttk.Button(frame, text="Natijani ko‘rish", command=run)
     button.pack(fill="x")
     ttk.Label(frame, textvariable=output, wraplength=530, font=("Segoe UI", 11)).pack(anchor="w", pady=16)
     root.mainloop()
@@ -163,6 +179,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.text is None and args.word is None:
         gui()
+    elif args.text and not args.word:
+        try:
+            print(adapt(args.text, synonyms=LEXICON))
+        except ValueError as error:
+            parser.error(str(error))
     elif not args.text or not args.word:
         parser.error("--text va --word kerak")
     else:

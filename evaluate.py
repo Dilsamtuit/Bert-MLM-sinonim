@@ -38,5 +38,5 @@ if __name__ == "__main__":
     parser.add_argument("--wide", action="store_true")
     args = parser.parse_args()
     lines = args.file.read_text(encoding="utf-8-sig").strip().splitlines()
-    for name in ([None] if args.offline else [None, "bigram", args.model]):
+    for name in ([None] if args.offline else [None, "unigram", "bigram", "trigram", args.model]):
         print(json.dumps({name or "dictionary": evaluate(lines, name, args.wide)}), flush=True)

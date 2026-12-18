@@ -25,10 +25,14 @@ def fit(documents):
     return counts
 
 
-def rank(counts, left, word, right):
+def rank(counts, left, word, right, model="bigram"):
     a = (words(left) or ["<s>"])[-1]
     b = words(word)[0]
     c = (words(right) or ["</s>"])[0]
+    if model == "unigram":
+        return math.log1p(counts.get(b,0))
+    if model == "trigram":
+        return math.log1p(counts.get(f"{a} {b} {c}",0))
     return (math.log(counts.get(a+" "+b, 0)+0.1)
             + math.log(counts.get(b+" "+c, 0)+0.1)
             - math.log(counts.get(b, 0)+1000))
