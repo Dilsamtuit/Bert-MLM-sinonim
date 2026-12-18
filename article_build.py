@@ -137,3 +137,17 @@ for t in ['[1] United Nations. International Day of Sign Languages. https://www.
  r=d.add_paragraph().add_run(t);r.font.size=Pt(10)
 d.save('Maqola_IMRAD.docx')
 print(len(Document('Maqola_IMRAD.docx').tables))
+page('Ilova A. XLM-RoBERTa bilan qo‘shimcha sinov')
+p("""Dastlabki natijalardan so‘ng ikkinchi ko‘p tilli niqoblangan model sifatida xlm-roberta-base sinovga qo‘shildi. Uning parametrlari yangilanmadi. Nomzod tokenlar navbat bilan niqoblanib, mBERT uchun ishlatilgan o‘rtacha logarifmik ehtimol hisoblandi. Tokenizatorlar turlicha bo‘lgani uchun modellar orasida nomzodlarning tartibi solishtirildi.
+To‘rtta ro‘yxat lug‘at, birinchi bosqich mBERT, SBERT va XLM-RoBERTa orqali hosil qilindi. Birinchi qoida har bir nomzodning to‘rtta teskari o‘rnini (1/r) jamlaydi. Ikkinchi qoida o‘rinlar yig‘indisini minimallashtiradi. Teskari o‘rinlar usulida birinchi va ikkinchi o‘rin farqi 0,5, ikkinchi va uchinchi o‘rin farqi esa taxminan 0,167 ga teng. Shu tariqa birinchi tanlovga ko‘proq vazn beriladi.""")
+rows=['Test|Saralash|To‘g‘ri|Top-1, %|MRR']
+for key,sets in json.loads(Path('xl_final_results.json').read_text()).items():
+ for name,r in zip(['XLM-R','Teskari o‘rinlar','O‘rinlar jami'],sets):
+  rows.append(('Digitaluz' if key=='digitaluz' else 'Sun’iy')+f'|{name}|{r.count(1)}/{len(r)}|{100*r.count(1)/len(r):.1f}|{sum(1/x for x in r if x)/len(r):.3f}'.replace('.',','))
+table('\n'.join(rows))
+h('Amaliy qaror')
+p("""XLM-RoBERTa sun’iy gaplarda 17 ta to‘g‘ri javob bilan uchlikdan bitta ko‘p, Digitaluz’da 11 ta javob bilan beshta kam natija berdi. Har ikki to‘rtlik Digitaluz’da 14 ta javobni topdi. To‘rtinchi signal qo‘shilganda uchlikka nisbatan ikkita to‘g‘ri javob yo‘qoldi. Shu sababli Digitaluz uchun asosiy tavsiya o‘zgarmadi.
+Har bir testda eng yaxshi usulni tanlab, 16 va 17 ni qo‘shish yagona tizimning xolis natijasini bermaydi. Bunday tanlov uchun yangi gapning qaysi turga kirishini oldindan aniqlaydigan qoida va mustaqil tekshiruv zarur. Ushbu qo‘shimcha sinov ham avvalgi 42 ta misolda bajarildi.""")
+p('Model manbasi — https://huggingface.co/FacebookAI/xlm-roberta-base')
+d.save('Maqola_IMRAD.docx')
+assert len(Document('Maqola_IMRAD.docx').tables)==6

@@ -60,3 +60,5 @@ Mahalliy data/clean Parquet fayllari, data/10000.json, data/digitaluz.tsv, data/
 from ensemble import recommend
 print(recommend("Bu chiroyli bog‘.", "chiroyli"))
 ```
+
+XLM-R sinovi uchun python xl.py buyrug‘ini bajaring. python xl.py "Bu chiroyli bog‘." "chiroyli" uchta reytingni chiqaradi. Tartib XLM-R, teskari o‘rinlar yig‘indisi va o‘rinlar yig‘indisidan iborat. xl_final_results.json ichida 0 maqbul javob topilmaganini bildiradi.
