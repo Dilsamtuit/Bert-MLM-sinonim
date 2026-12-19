@@ -2,6 +2,7 @@
 import io
 import json
 import math
+import sys
 import zipfile
 from pathlib import Path
 
@@ -10,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import requests
+import re
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement
@@ -176,15 +178,15 @@ para("The system outputs recognized glosses in uppercase and preserves unsupport
 para("On an AMD Ryzen 9 7950X, each model ran in a separate process with two PyTorch computation threads. After one warm-up pass, three passes over the 18 substitution cases produced 54 scoring timings per model. These timings include tokenization. We report median time, the 52nd ordered observation as empirical P95, and process resident memory after scoring. The full model in this comparison is Stage 1 mBERT. The distilled model is its standard pretrained checkpoint. The timing therefore compares deployable configurations and combines differences in architecture and adaptation.")
 heading("4. Experimental Results")
 sub("4.1. Recovery with sequential masking")
-para("Table 1 holds the targets and candidates fixed. Compared with the initial model, Stage 1 produced 43 additional correct first choices. Adding surface counts yielded a further 51 correct choices. Using normalized counts reduced that result by three cases. Top-3 saturates when a target has three or fewer candidates, so MRR and first-choice agreement help distinguish the rankers.")
+para("Table 3 holds the targets and candidates fixed. Compared with the initial model, Stage 1 produced 43 additional correct first choices. Adding surface counts yielded a further 51 correct choices. Using normalized counts reduced that result by three cases. Top-3 saturates when a target has three or fewer candidates, so MRR and first-choice agreement help distinguish the rankers.")
 methods = ["MLM only", "with surface counts", "with normalized counts"]
-table("Table 1. Original-form recovery on 1404 Digitaluz sentences. Top-3 reports a count.",
+table("Table 3. Original-form recovery on 1404 Digitaluz sentences. Top-3 reports a count.",
       ["Configuration", "Top-1", "%", "Top-3", "MRR"],
       [metrics(f"{name} {label}", r) for name, rows in [("Base", base_rows), ("Stage 1", adapted_rows)]
        for label, r in zip(methods, rows)], [6.0, 2.0, 1.55, 1.8, 1.7])
 sub("4.2. Substitution on naturally occurring text")
 para("On the exploratory substitution set, the first dictionary entry and the adapted sequential scorer each yielded 15 accepted answers. The sentence-only embedding ranker yielded 14, while summing its rank with the normalized MLM rank yielded 15. One case changes the proportion by 5.56 percentage points. No controlled test with multiple independent Uzbek-language annotators has yet been conducted.")
-table("Table 2. Alternative selection on 18 Digitaluz sentences. The source word is excluded.",
+table("Table 4. Alternative selection on 18 Digitaluz sentences. The source word is excluded.",
       ["Configuration", "Top-1", "%", "Top-3", "MRR"],
       [metrics(label, r) for label, r in zip(["Stage 1 MLM", "with surface counts", "with normalized counts",
          "Sentence encoder", "Combined ranks"], results["synonyms"])], [6.0, 2.0, 1.55, 1.8, 1.7])
@@ -196,7 +198,7 @@ def span_row(label, row):
 gains, losses = paired["paired"]["gained"], paired["paired"]["lost"]
 p_value = min(1, 2 * sum(math.comb(gains+losses, i) for i in range(min(gains, losses)+1)) / 2**(gains+losses))
 para(f"Stage 2 improved constrained recovery by 55 cases under the same simultaneous masking policy. In paired observations, {gains} changed from incorrect to correct and {losses} changed in the opposite direction. The two-sided exact McNemar p-value was {p_value:.3g} under the assumption of independent pairs. Dependence within source domains or lexical families can make this estimate optimistic. Whole-phrase recovery gained 31 cases. First-choice substitution remained at 11/18.")
-table("Table 3. Saved checkpoint comparison using simultaneous masking.",
+table("Table 5. Saved checkpoint comparison using simultaneous masking.",
       ["Checkpoint", "Recovery", "Alternative", "Whole phrase", "Pieces"],
       [span_row("Stage 1", before), span_row("Stage 2", after)], [3.5, 2.7, 2.3, 2.4, 2.2])
 fig, ax = plt.subplots(figsize=(8.5, 3.3), layout="constrained")
@@ -221,12 +223,12 @@ for name, key in [("Unigram exact", "(1, False)"), ("Longest exact", "(None, Fal
     matched = r["exact"] + r.get("fsm",0)
     coverage.append((name, matched, r["unknown"], r["multi"], percentage(matched, matched+r["unknown"])))
 para("Of 25,995 word positions, 3620 matched in unigram mode and 6326 matched when the analyser was enabled. A multiword span contributes its length to coverage and one event to the multiword count. The increase measures lexical recognition. A gloss can still be inappropriate for the intended sense.")
-table("Table 4. Direct lexical coverage on the held-out recovery sentences.",
+table("Table 7. Direct lexical coverage on the held-out recovery sentences.",
       ["Lookup", "Matched", "Unmatched", "Multiword", "%"], coverage, [4.2, 2.15, 2.2, 2.35, 2.2])
 def speed_row(label, r):
     return (label, f"{r['params']/1e6:.1f}", f"{r['median']:.1f}", f"{r['p95']:.1f}", round(r["rss"]), f"{r['correct']}/18")
 para(f"DistilBERT reduced median CPU scoring time by {100*(1-light['median']/full['median']):.1f}% and process memory by {full['rss']-light['rss']:.0f} MiB. The end-to-end gloss path has a different workload. Most units were matched directly or retained for fingerspelling, with only two successful synonym replacements across the 18 inputs. Phone and embedded hardware performance remain unmeasured.")
-table("Table 5. CPU scoring costs. Parameters are in millions, times in ms, and RSS in MiB.",
+table("Table 8. CPU scoring costs. Parameters are in millions, times in ms, and RSS in MiB.",
       ["Model", "Params", "Median", "P95", "RSS", "Top-1"],
       [speed_row("Stage 1 mBERT", full), speed_row("DistilBERT", light)], [4.0, 1.7, 2.0, 1.65, 1.65, 2.1])
 
@@ -259,17 +261,106 @@ references = [
     "Lee, M. et al. Swords: A Benchmark for Lexical Substitution with Improved Data Coverage and Quality. NAACL, 2021. https://aclanthology.org/2021.naacl-main.345/",
     "Digitaluz. Uzbek Language Corpus. https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus",
     "Sentence Transformers. paraphrase-multilingual-MiniLM-L12-v2. https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-    "Hugging Face. Model card for distilbert-base-multilingual-cased. https://huggingface.co/distilbert/distilbert-base-multilingual-cased"
+    "Hugging Face. Model card for distilbert-base-multilingual-cased. https://huggingface.co/distilbert/distilbert-base-multilingual-cased" ,
+    "Arefyev, N.; Sheludko, B.; Podolskiy, A.; Panchenko, A. Always Keep Your Target in Mind: Studying Semantics and Improving Performance of Neural Lexical Substitution. COLING, 2020. https://aclanthology.org/2020.coling-main.107/",
+    "Zhang, X.; Chen, Z.; Yu, Z. ProLex: A Benchmark for Language Proficiency-oriented Lexical Substitution. Findings of ACL, 2024. https://aclanthology.org/2024.findings-acl.502/",
+    "Liu, H.; Henao, R. Learning to Substitute Words with Model-based Score Ranking. NAACL, 2025. https://aclanthology.org/2025.naacl-long.576/",
+    "Sharipov, M.; Salaev, U. Uzbek affix finite state machine for stemming. arXiv, 2022. https://arxiv.org/abs/2205.10078",
+    "Reimers, N.; Gurevych, I. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP, 2019. https://aclanthology.org/D19-1410/",
+    "Sanh, V.; Debut, L.; Chaumond, J.; Wolf, T. DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter. arXiv, 2019. https://arxiv.org/abs/1910.01108"
 ]
 for i, text in enumerate(references, 1):
     para(f"{i}. {text}", "8.1_references")
 
-output = root/"Maqola"/"Maqola_MDPI.docx"
+
+def insert_expanded_analysis():
+    """Place each reviewed addition at the end of its corresponding section."""
+    source = "\n".join((root / name).read_text(encoding="utf-8-sig")
+                       for name in ("mdpi_expansion.md", "mdpi_supplement.md"))
+    block_table_count = 0
+    paragraphs = doc.paragraphs
+    for section in source.strip().split("@@ ")[1:]:
+        anchor, content = section.split("\n", 1)
+        index = next(i for i,p in enumerate(paragraphs) if p.text == anchor.strip())
+        # The next numbered section at the same or a higher level ends this section.
+        base_style = paragraphs[index].style.name
+        target = next(p for p in paragraphs[index+1:]
+                      if p.style.name == "MDPI_2.1_heading1"
+                      or (base_style == "MDPI_2.2_heading2" and p.style.name == base_style))
+        for chunk in content.strip().split("\n\n"):
+            chunk = chunk.strip()
+            if chunk.startswith("### "):
+                level = "2.2_heading2" if re.match(r"^### (2\.\d+\.|5\.[34]\.|Appendix A\.)", chunk) else "2.3_heading3"
+                element = para(chunk[4:],level)
+                target._p.addprevious(element._p)
+            elif chunk.startswith("|"):
+                block_table_count += 1
+                captions = [
+                    "Table 1. Reverse finite-state suffix transitions.",
+                    "Table 2. Training conditions for the two adaptation stages."
+                ]
+                cells = [[c.strip() for c in row.strip("|").split("|")] for row in chunk.splitlines()]
+                widths = [2.2,4.25,3.55,3.1] if len(cells[0])==4 else [4.5,4.1,4.5]
+                table(captions[block_table_count-1], cells[0], cells[2:], widths)
+                target._p.addprevious(doc.paragraphs[-1]._p)
+                target._p.addprevious(doc.tables[-1]._tbl)
+            elif re.match(r"^1\. ",chunk):
+                for step in chunk.splitlines():
+                    p=para(step)
+                    p.paragraph_format.space_after = Pt(4)
+                    target._p.addprevious(p._p)
+            else:
+                element=para(chunk)
+                target._p.addprevious(element._p)
+    assert block_table_count==2
+    diagnostics = read("mdpi_diagnostics")["groups"]
+    destination = next(p for p in paragraphs if p.text.startswith("4.4. Lexical coverage"))
+    labels = [
+        ("Lookup: exact", "exact"), ("Lookup: finite-state", "fsm"),
+        ("Candidate list: 2", "options 2"), ("Candidate list: 3", "options 3"),
+        ("Candidate list: 4", "options 4"), ("Candidate list: 5", "options 5"),
+        ("Candidate list: 6", "options 6"),
+        ("Length: 9 to 16", "9–16"), ("Length: 17 to 24", "17–24"),
+        ("Length: 25 or more", "25 or more")
+    ]
+    table("Table 6. Post-hoc recovery results. Totals are repeated across the three subgroup breakdowns.",
+          ["Group", "n", "Stage 1", "Stage 2", "Gains", "Losses"],
+          [(label, *diagnostics[key]) for label,key in labels],
+          [4.9,1.4,1.8,1.8,1.6,1.6])
+    destination._p.addprevious(doc.paragraphs[-1]._p)
+    destination._p.addprevious(doc.tables[-1]._tbl)
+    plot_subgroups(diagnostics)
+    figure("mdpi_subgroups.png", "Figure 3. Net change in first-choice recovery by group. Each grouping covers all 1404 items.")
+    for element in doc.paragraphs[-2:]:
+        destination._p.addprevious(element._p)
+
+
+def plot_subgroups(groups):
+    keys = [["exact","fsm"],[f"options {i}" for i in range(2,7)],["9–16","17–24","25 or more"]]
+    titles = ["A   Lookup route","B   Number of candidates","C   Sentence length"]
+    names = [["Exact","Finite-state"],["2","3","4","5","6"],["9–16","17–24","25+"]]
+    fig, axes = plt.subplots(1,3,figsize=(9,3.8),sharey=True,layout="constrained")
+    for ax, subset, title, labels in zip(axes, keys, titles, names):
+        values = [100*(groups[k][2]-groups[k][1])/groups[k][0] for k in subset]
+        bars = ax.bar(labels,values,color=["#17677B" if v>=0 else "#94432D" for v in values],width=.63)
+        ax.bar_label(bars, labels=[f"{v:+.1f}" for v in values],padding=3,fontsize=9)
+        ax.axhline(0,color="#303030",lw=.7)
+        ax.set_title(title,fontsize=10,loc="left")
+        ax.set_ylim(-49,13)
+        ax.spines[["top","right"]].set_visible(False)
+    axes[0].set_ylabel("Change in Top-1 (percentage points)")
+    fig.savefig(root/"figures/mdpi_subgroups.png",dpi=250)
+    plt.close(fig)
+
+
+insert_expanded_analysis()
+
+output = Path(sys.argv[1]) if len(sys.argv)>1 else root/"Maqola"/"Maqola_MDPI.docx"
 output.parent.mkdir(exist_ok=True)
 doc.save(output)
 assert zipfile.ZipFile(output).testzip() is None
 reloaded = Document(output)
-assert len(reloaded.tables) == 5 and len(reloaded.inline_shapes) == 2
+assert len(reloaded.tables) == 8 and len(reloaded.inline_shapes) == 3
 saved_text = "\n".join(p.text for p in reloaded.paragraphs)
 assert "15 accepted" in saved_text and "Repositories" not in saved_text
 assert reloaded.paragraphs[1].style.name == "MDPI_1.2_title"

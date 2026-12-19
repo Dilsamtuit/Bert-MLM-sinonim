@@ -82,6 +82,7 @@ python train_span8.py
 python audit8.py
 python evaluate8.py
 python validate8.py
+python mdpi_diagnostics.py
 $env:CUDA_VISIBLE_DEVICES = '-1'
 python bench8.py distil
 python bench8.py full
