@@ -112,6 +112,16 @@ def display(rows, ranked):
                        for value, word, sentence in rows)
 
 
+@lru_cache(maxsize=1)
+def gloss_engine(light):
+    from gloss8 import GlossEngine
+    return GlossEngine(light=light)
+
+
+def gloss_output(text,light=False):
+    return gloss_engine(light).translate(text)["gloss_text"]
+
+
 def gui():
     import tkinter as tk
     from tkinter import ttk
@@ -129,7 +139,7 @@ def gui():
         entry.insert(0, initial)
         entry.pack(fill="x")
         fields.append(entry)
-    mode = ttk.Combobox(frame, values=("Gapni moslash", "Lug‘at", *NGRAMS, "BERT"),
+    mode = ttk.Combobox(frame, values=("Gloss · BERT MLM", "Gloss · DistilBERT", "Gapni moslash", "Lug‘at", *NGRAMS, "BERT"),
                         state="readonly")
     mode.current(0)
     mode.pack(fill="x", pady=12)
@@ -141,7 +151,7 @@ def gui():
             output.set("Takror raqamini kiriting.")
             return
         choice = mode.get()
-        if mode.current() == 0:
+        if choice == "Gapni moslash":
             try:
                 output.set(adapt(text, synonyms=LEXICON))
             except ValueError as exc:
@@ -150,7 +160,8 @@ def gui():
         model = MODEL if choice == "BERT" else choice if choice in NGRAMS else None
         button.config(state="disabled")
         output.set("Hisoblanmoqda…")
-        job = pool.submit(suggest, text, word, int(number), model)
+        job = (pool.submit(gloss_output, text, choice.endswith("DistilBERT"))
+               if choice.startswith("Gloss") else pool.submit(suggest, text, word, int(number), model))
 
         def finish():
             if not job.done():
@@ -158,7 +169,8 @@ def gui():
                 return
             button.config(state="normal")
             try:
-                output.set(display(job.result(), bool(model)))
+                value = job.result()
+                output.set(value if isinstance(value,str) else display(value, bool(model)))
             except Exception as exc:
                 output.set(str(exc)[:400])
         finish()
@@ -176,12 +188,14 @@ if __name__ == "__main__":
     parser.add_argument("--occurrence", type=int, default=1)
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--offline", action="store_true", help="Faqat lug‘at")
+    parser.add_argument("--light",action="store_true")
+    parser.add_argument("--adapt",action="store_true")
     args = parser.parse_args()
     if args.text is None and args.word is None:
         gui()
     elif args.text and not args.word:
         try:
-            print(adapt(args.text, synonyms=LEXICON))
+            print(adapt(args.text, synonyms=LEXICON) if args.adapt else gloss_output(args.text,args.light))
         except ValueError as error:
             parser.error(str(error))
     elif not args.text or not args.word:

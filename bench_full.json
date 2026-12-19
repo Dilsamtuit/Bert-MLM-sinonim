@@ -1,0 +1,17 @@
+{
+  "name": "models/mlm8",
+  "params": 177974523,
+  "load": 0.3853748999972595,
+  "median": 139.74409999900672,
+  "p95": 355.35040000104345,
+  "correct": 11,
+  "rss": 1466.359375,
+  "glossmedian": 31.55874999902153,
+  "glossrss": 1809.15625,
+  "routes": {
+    "fingerspell": 161,
+    "fsm": 18,
+    "exact": 51,
+    "synonym": 2
+  }
+}

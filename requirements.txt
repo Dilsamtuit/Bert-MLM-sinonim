@@ -2,3 +2,7 @@ torch>=2.2
 requests>=2.31
 pyarrow>=16
 transformers>=4.45,<5
+numpy>=1.26
+psutil>=5.9
+python-docx>=1.1
+matplotlib>=3.8

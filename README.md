@@ -1,6 +1,6 @@
 # O‘zbekcha sinonim tanlash
 
-[Yagona Word maqolasi](Maqola/Maqola_TATU.docx) · [Maqola matni](maqola.md) · Python 3.11 · Tkinter · PyTorch
+[Yagona Word maqolasi](Maqola/Maqola_MDPI.docx) · [Oldingi TATU tahririning matni](maqola.md) · Python 3.11 · Tkinter · PyTorch
 
 Windows PowerShell uchun
 
@@ -65,3 +65,39 @@ XLM-R sinovi uchun python xl.py buyrug‘ini bajaring. python xl.py "Bu chiroyli
 
 
 BERT MLMning 200 qadamdan keyingi Top-1 natijasi Digitaluz uchun 13/18, sun’iy sinovda 16/24. Tanlov natijaga ta’sir qiladigan tabiiy gaplarda aniqlik 5/12 dan 7/12 ga o‘zgardi. O‘rinlar va ballar substitution_results.json da saqlangan.
+
+## MDPI maqolasidagi Digitaluz tajribasi
+
+[Maqola va o‘lchangan natijalar](Maqola/Maqola_MDPI.docx) · [Korpus manifesti](digitaluz_manifest.json)
+
+Manifestda 66 ta Parquet fayli va ularning SHA-256 nazorat qiymatlari berilgan. Jami hajm 8 006 337 745 bayt. `fetch8.py` mavjud fayllarni tekshiradi va yetishmaganlarini yuklaydi. O‘qitish matnni Parquet faylidan o‘qiydi. Qo‘shimcha tozalangan korpus yozilmaydi.
+
+GitHub’da kod va natijalar mavjud. To‘liq tajribani qaytarish uchun o‘sha mahalliy `sinonimlar.txt`, `imo_ishora_lugati.txt` va `data/digitaluz.tsv` kerak. TSV dagi gaplar Digitaluz’dan olingan. Maqbul almashtirishlar mahalliy tarzda belgilangan.
+
+```powershell
+python -m pip install -r requirements.txt
+python fetch8.py
+python stream8.py
+python train_span8.py
+python audit8.py
+python evaluate8.py
+python validate8.py
+$env:CUDA_VISIBLE_DEVICES = '-1'
+python bench8.py distil
+python bench8.py full
+Remove-Item Env:CUDA_VISIBLE_DEVICES
+python build_mdpi.py
+python -m unittest
+```
+
+O‘qitish va tajriba GPU’da, tezlik sinovi ikki hisoblash oqimi bilan CPU’da bajarilgan. O‘qitilgan modellar `models/mlm8` va `models/span8` manzillariga yoziladi. Imo-ishora lug‘atining embeddinglari `models/gloss8.npz` faylida keshlanadi.
+
+```powershell
+python app.py --text "Dunyo sportining rivojlanib borish tendensiyasida"
+python app.py --text "Dunyo sportining rivojlanib borish tendensiyasida" --light
+python gloss8.py "Dunyo sportining rivojlanib borish tendensiyasida" --checkpoint models/span8
+```
+
+`app.py` lug‘atga mos glosslarni katta harflarda chiqaradi. Mos gloss yoki tasdiqlangan sinonim topilmagan so‘zning asl shakli kichik harflarda qoladi. `gloss8.py` qo‘shimcha ravishda har bir birlikning topilish yo‘li, qo‘shimchalari va belgilar oralig‘ini JSON formatida qaytaradi.
+
+`evaluation8.json` so‘z bo‘laklarini navbat bilan niqoblash sinovini, `validated8.json` bir yo‘la niqoblash bo‘yicha ikkala saqlangan modelning natijalarini beradi. `bench_full.json` va `bench_distil.json` CPU o‘lchovlarini saqlaydi.
