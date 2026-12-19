@@ -89,7 +89,7 @@ def table(caption, columns, rows, widths):
             p.style = "MDPI_4.2_table_body"
             p.paragraph_format.left_indent = Cm(0)
             p.paragraph_format.first_line_indent = Cm(0)
-            p.paragraph_format.keep_with_next = i == 0
+            p.paragraph_format.keep_with_next = i < len(rows)
             p.alignment = 0 if j == 0 else 1
             run = p.add_run(str(value))
             run.bold = i == 0
@@ -124,14 +124,15 @@ revision, shards = read("digitaluz_manifest")
 assert not any(overlap.values())
 assert sum(x[1] for x in shards) == 8006337745
 assert span["steps"] == 1097 and trained["steps"] == 1136
-title = "Dictionary-Constrained Uzbek Lexical Substitution with BERT MLM and Finite-State Gloss Lookup"
+import mdpi_study as study
+title = study.TITLE
 doc.core_properties.title = title
 doc.core_properties.subject = "Uzbek lexical substitution and gloss retrieval"
 doc.core_properties.author = doc.core_properties.last_modified_by = ""
 para("Article", "1.1_article_type")
 para(title, "1.2_title")
 para("Abstract", "1.7_abstract")
-para("Uzbek lexical substitution requires choosing an alternative that fits both the sentence and the intended sense of the target word. We combine a synonym dictionary, multilingual BERT, corpus n-gram counts, and finite-state analysis of inflections. We selected 36,342 training passages from a verified 8.006 GB snapshot of Digitaluz and evaluated saved models on corpus text. On 1404 held-out sentences, token-level adaptation increased first-choice recovery of the original form from 837 to 880 cases. Surface n-gram counts raised this to 931. With all pieces masked together, a second training stage improved exact recovery from 1 to 32 of 100 multiword spans. On a separate exploratory set of 18 naturally occurring sentences, sequential masking found an accepted substitute in 15 cases, matching dictionary order. Simultaneous masking found 11 after each training stage. Finite-state analysis increased sign dictionary coverage to 24.34% of word positions. The CPU timing experiment compared multilingual BERT with DistilBERT. Downstream output uses uppercase dictionary glosses and retains unsupported words in lowercase for fingerspelling.", "1.7_abstract")
+para(study.ABSTRACT, "1.7_abstract")
 para("Keywords: Uzbek, lexical substitution, masked language modeling, finite-state morphology, multiword expressions, gloss retrieval", "1.8_keywords")
 para("", "1.9_line")
 heading("1. Introduction")
@@ -139,7 +140,7 @@ sub("1.1. Substitution in Uzbek text")
 para("A sentence-wide similarity score can remain high when a single replacement changes who acted, when an event began, or how it unfolded. In the corpus example dunyo rekordlari, jahon preserves the established expression for world records, whereas the synonym list places olam first. Lexical substitution treats the surrounding sentence and target position as part of the problem [1].")
 para("For sign dictionary lookup, lexical normalization also has practical value. An inflected form may be missing even when the dictionary contains its base form. A multiword entry can represent a unit that should be looked up together. If a suitable headword is unavailable, retaining the surface form allows a downstream system to handle it through fingerspelling.")
 sub("1.2. Research questions")
-para("We ask whether Uzbek corpus adaptation improves original-word recovery, whether the same model can select an accepted alternative, and whether longest-match tokenization with finite-state analysis expands dictionary coverage. We examine sequential and simultaneous masking separately. We also compare CPU speed and resident memory for multilingual BERT and its distilled alternative.")
+para("Our primary question is whether training BERT to rank candidates inside Uzbek synonym families improves the choice of a different word in context. We compare the joint objective against additional masked language modeling under a matched training budget. We evaluate the original form separately to quantify how much of the signal reflects the writer’s lexical preference. A second question concerns whether the same changes to BERT expand the number of words that can be mapped into an active sign dictionary. The design separates changes in the ranker from changes in the inventory and the rules that govern it.")
 heading("2. Related Work")
 para("BERT predicts masked tokens from bidirectional context [2]. BERT-based lexical substitution has been studied with context-sensitive generation and candidate ranking [3]. Masked language-model scoring can score one token at a time [4]. Whole-expression masking removes the information carried by visible pieces of the same word or expression. Our experiments distinguish the resulting token-recovery signal from acceptance of a genuinely different word.")
 para("UZWORDNET organizes Uzbek word senses [5]. SimRelUz provides human ratings of similarity and relatedness [6], while UzBERT explores monolingual pretraining [7]. These resources motivate dictionary constraints and Uzbek adaptation. We use a local candidate inventory and report the influence of the inventory on the evaluation. Prior benchmark work has shown that annotator judgments on offered candidates can improve reference coverage [8].")
@@ -149,7 +150,7 @@ para(f"We verified SHA-256 digests for {len(shards)} Parquet files from Digitalu
 para("The sampler inspects the first 1800 characters of each document, splits after sentence punctuation, and keeps at most one segment. The selected fragment has 50–240 characters and 9–32 word tokens, including at least eight alphabetic tokens. A Cyrillic-range filter selects predominantly Latin-script fragments. The caps are 800 training fragments and 300 test fragments per shard. A normalized token-sequence digest excludes exact duplicates. A record ID and a sentence hash reproduce each test fragment. The audit found zero exact sentence overlaps between the selected training and evaluation sentences. Passage truncation, source ordering, and selection for available lexical candidates can affect the distribution.")
 para("Closed-set recovery includes the original form and other forms from the same lexical family. The target identity is available when the dictionary shortlist is constructed. In the separate substitution task we remove the original form and score agreement with accepted alternatives. Its 18 sentences come from Digitaluz and use local reference lists. Digitaluz provides the source text. The acceptability labels were assigned separately and were available during development. Neither experiment contains synthetic sentences.")
 sub("3.2. Dictionary n-grams and the reverse finite-state analyser")
-para("The sign dictionary has 1369 normalized entries of up to five words. At each word boundary, the scanner tries contiguous windows from the longest down to the shortest, stopping at punctuation. For each window it checks the exact key, then tries inflection analyses and rechecks the resulting phrase against the dictionary. This operation locates a character span. BERT continues to use its pretrained WordPiece tokenizer.")
+para("The sign dictionary contains 1369 distinct source entries and 1362 keys after case and apostrophe normalization. Entries contain up to five words. At each word boundary, the scanner tries contiguous windows from the longest down to the shortest, stopping at punctuation. For each window it checks the exact key, then tries inflection analyses and rechecks the resulting phrase against the dictionary. This operation locates a character span. BERT continues to use its pretrained WordPiece tokenizer.")
 para("The reverse automaton accepts selected case, possessive, and plural endings in that order. A separate branch covers selected verbal endings. Each accepting path requires a known base or dictionary phrase. Surface forms with direct lexical support take priority within a given window. The output retains the form, lemma, suffix chain, offsets, and lookup route. The supported rules cover a subset of Uzbek morphology. This study measures coverage rather than agreement with expert lemma annotations.")
 sub("3.3. BERT MLM training and candidate scoring")
 para("We updated the last four blocks and the prediction-head transformation of multilingual BERT. Stage 1 ran for 1136 AdamW updates on 36,342 passages, with batch size up to 32, sequence limit 96, learning rate 10⁻⁵, gradient norm limit 1, and seed 37. Token IDs above 103 were each masked with probability 0.15. Cross-entropy was computed at masked positions. The GPU was an NVIDIA RTX 3090 and training used bfloat16 autocast.")
@@ -174,8 +175,9 @@ para("A candidate c consisting of m WordPieces is scored by the mean log probabi
 para("We additionally count neighbor patterns during training. Given left word l and right word r, the context score is G(c) = 0.25 log(1 + f(l,c)) + 0.25 log(1 + f(c,r)) + 0.50 log(1 + f(l,c,r)). We add 0.30 G(c) to the MLM score. Coefficients were chosen heuristically. The normalized setup uses a short suffix list when constructing training counts and finite-state analysis at inference, so its effect includes an asymmetry in preprocessing.")
 sub("3.4. Embedding retrieval, gloss output and timing")
 para("We encode normalized dictionary headwords once using paraphrase-multilingual-MiniLM-L12-v2 [10] and cache their normalized mean-pooled vectors. The cache key includes the vocabulary and model revision. For unknown forms, a synonym is licensed only if it appears both in the synonym inventory and the sign dictionary. When ranking licensed alternatives, the full gloss system adds twice their semantic cosine similarity to their whole-mask BERT score. With multiple licensed candidates, a cosine threshold of 0.78 applies. The lightweight system uses multilingual DistilBERT [11] without the sentence encoder. Unlicensed nearest neighbors remain diagnostic suggestions.")
-para("The system outputs recognized glosses in uppercase and preserves unsupported surface forms in lowercase. The token trace preserves stripped suffixes and identifies forms passed to fingerspelling. For the Digitaluz fragment beginning Dunyo sportining rivojlanib borish tendensiyasida, the aligned lexical output is dunyo SPORT rivojlanib borish tendensiyasida. Outputs preserve input order and represent lexical candidates for a downstream sign-language system.")
+para("The system outputs recognized glosses in uppercase and preserves unsupported surface forms in lowercase. The token trace records the stripped suffixes and the spelling of unmatched forms. The original dictionary defines the inventory in Sections 4.1–4.4. Section 4.8 isolates the effect of a separate project inventory and contextual rules.")
 para("On an AMD Ryzen 9 7950X, each model ran in a separate process with two PyTorch computation threads. After one warm-up pass, three passes over the 18 substitution cases produced 54 scoring timings per model. These timings include tokenization. We report median time, the 52nd ordered observation as empirical P95, and process resident memory after scoring. The full model in this comparison is Stage 1 mBERT. The distilled model is its standard pretrained checkpoint. The timing therefore compares deployable configurations and combines differences in architecture and adaptation.")
+study.methods(sub, para, read)
 heading("4. Experimental Results")
 sub("4.1. Recovery with sequential masking")
 para("Table 3 holds the targets and candidates fixed. Compared with the initial model, Stage 1 produced 43 additional correct first choices. Adding surface counts yielded a further 51 correct choices. Using normalized counts reduced that result by three cases. Top-3 saturates when a target has three or fewer candidates, so MRR and first-choice agreement help distinguish the rankers.")
@@ -185,7 +187,7 @@ table("Table 3. Original-form recovery on 1404 Digitaluz sentences. Top-3 report
       [metrics(f"{name} {label}", r) for name, rows in [("Base", base_rows), ("Stage 1", adapted_rows)]
        for label, r in zip(methods, rows)], [6.0, 2.0, 1.55, 1.8, 1.7])
 sub("4.2. Substitution on naturally occurring text")
-para("On the exploratory substitution set, the first dictionary entry and the adapted sequential scorer each yielded 15 accepted answers. The sentence-only embedding ranker yielded 14, while summing its rank with the normalized MLM rank yielded 15. One case changes the proportion by 5.56 percentage points. No controlled test with multiple independent Uzbek-language annotators has yet been conducted.")
+para("On the exploratory substitution set (Table 4), the first dictionary entry and the adapted sequential scorer each yielded 15 accepted answers. The sentence-only embedding ranker yielded 14, while summing its rank with the normalized MLM rank yielded 15. One case changes the proportion by 5.56 percentage points. No controlled test with multiple independent Uzbek-language annotators has yet been conducted.")
 table("Table 4. Alternative selection on 18 Digitaluz sentences. The source word is excluded.",
       ["Configuration", "Top-1", "%", "Top-3", "MRR"],
       [metrics(label, r) for label, r in zip(["Stage 1 MLM", "with surface counts", "with normalized counts",
@@ -197,7 +199,7 @@ def span_row(label, row):
             f"{p['exact']}/{p['spans']}", f"{p['token_hits']}/{p['tokens']}")
 gains, losses = paired["paired"]["gained"], paired["paired"]["lost"]
 p_value = min(1, 2 * sum(math.comb(gains+losses, i) for i in range(min(gains, losses)+1)) / 2**(gains+losses))
-para(f"Stage 2 improved constrained recovery by 55 cases under the same simultaneous masking policy. In paired observations, {gains} changed from incorrect to correct and {losses} changed in the opposite direction. The two-sided exact McNemar p-value was {p_value:.3g} under the assumption of independent pairs. Dependence within source domains or lexical families can make this estimate optimistic. Whole-phrase recovery gained 31 cases. First-choice substitution remained at 11/18.")
+para(f"Table 5 and Figure 2 compare the two checkpoints. Stage 2 improved constrained recovery by 55 cases under the same simultaneous masking policy. In paired observations, {gains} changed from incorrect to correct and {losses} changed in the opposite direction. The two-sided exact McNemar p-value was {p_value:.3g} under the assumption of independent pairs. Dependence within source domains or lexical families can make this estimate optimistic. Whole-phrase recovery gained 31 cases. First-choice substitution remained at 11/18.")
 table("Table 5. Saved checkpoint comparison using simultaneous masking.",
       ["Checkpoint", "Recovery", "Alternative", "Whole phrase", "Pieces"],
       [span_row("Stage 1", before), span_row("Stage 2", after)], [3.5, 2.7, 2.3, 2.4, 2.2])
@@ -222,29 +224,33 @@ for name, key in [("Unigram exact", "(1, False)"), ("Longest exact", "(None, Fal
     r = results[key]
     matched = r["exact"] + r.get("fsm",0)
     coverage.append((name, matched, r["unknown"], r["multi"], percentage(matched, matched+r["unknown"])))
-para("Of 25,995 word positions, 3620 matched in unigram mode and 6326 matched when the analyser was enabled. A multiword span contributes its length to coverage and one event to the multiword count. The increase measures lexical recognition. A gloss can still be inappropriate for the intended sense.")
+para("Table 7 summarizes direct lookup. Of 25,995 word positions, 3620 matched in unigram mode and 6326 matched when the analyser was enabled. A multiword span contributes its length to coverage and one event to the multiword count. The increase measures lexical recognition. A gloss can still be inappropriate for the intended sense.")
 table("Table 7. Direct lexical coverage on the held-out recovery sentences.",
       ["Lookup", "Matched", "Unmatched", "Multiword", "%"], coverage, [4.2, 2.15, 2.2, 2.35, 2.2])
 def speed_row(label, r):
     return (label, f"{r['params']/1e6:.1f}", f"{r['median']:.1f}", f"{r['p95']:.1f}", round(r["rss"]), f"{r['correct']}/18")
-para(f"DistilBERT reduced median CPU scoring time by {100*(1-light['median']/full['median']):.1f}% and process memory by {full['rss']-light['rss']:.0f} MiB. The end-to-end gloss path has a different workload. Most units were matched directly or retained for fingerspelling, with only two successful synonym replacements across the 18 inputs. Phone and embedded hardware performance remain unmeasured.")
+para(f"In the first timing session (Table 8), DistilBERT reduced median CPU scoring time by {100*(1-light['median']/full['median']):.1f}% and process memory by {full['rss']-light['rss']:.0f} MiB. The end-to-end gloss path has a different workload. Most units were matched directly or retained for fingerspelling, with only two successful synonym replacements across the 18 inputs. Phone and embedded hardware performance remain unmeasured.")
 table("Table 8. CPU scoring costs. Parameters are in millions, times in ms, and RSS in MiB.",
       ["Model", "Params", "Median", "P95", "RSS", "Top-1"],
       [speed_row("Stage 1 mBERT", full), speed_row("DistilBERT", light)], [4.0, 1.7, 2.0, 1.65, 1.65, 2.1])
 
 
+study.results(sub, para, table, read, root, figure)
 heading("5. Discussion")
 sub("5.1. Context, coverage and the choice of a masking policy")
 para("The two sets of results answer different application questions. Recovery quantifies whether the ranking preserves an observed form given a dictionary shortlist. Substitution assesses agreement with accepted replacements. Surface n-grams added local evidence for recovery, whereas the same weighting had no effect on the 18 first-choice substitution decisions. This contrast is consistent with the difference between matching a corpus attestation and choosing a substitute with acceptable meaning.")
-para("Whole-expression training substantially improved reconstruction with all pieces hidden. Its smaller effect on lexical substitution supports retaining sequential scoring for the substitution benchmark and exposing simultaneous scoring as a separate checkpoint option for gloss lookup. The gloss output also depends on the dictionary and morphology before any neural ranking occurs. An embedding score alone can give high similarity to an unrelated entry, making dictionary intersection and lowercase fallback important for predictable output.")
+para("The matched training experiment changes the interpretation of the large increase after Stage 2. Continued targeted exposure explains most of the increase in original-form recovery. Ranking provides a smaller additional benefit in each panel. In contrast, when the writer’s choice is removed, the held-out attestation test gives little evidence that the extra ranking term reliably improves alternative selection. The training target rewards the writer’s choice, which can penalize equally acceptable synonyms. An objective with multiple accepted alternatives per occurrence would test whether that conflict can be reduced.")
+para("The strongest count control provides a useful diagnostic. It performs well on the recovery and attestation endpoints and receives only four accepted choices in the 12 discriminating probe cases. The default joint BERT checkpoint receives nine. The probe is small and familiar to the developers. This discrepancy motivates an independently judged comparison enriched for ambiguous contexts where local frequency and the contextual ranker disagree.")
 sub("5.2. Scope and limitations")
 para("Coverage counts cannot establish the grammatical validity of gloss sequences. We observed a large increase from finite-state lookup, but the study contains no independent annotations of correct lemmas or sign-language gloss sequences. We report output in input order. Inflections and punctuation can encode information that must be handled downstream. The lowercase representation exposes unmatched words so their spelling can be rendered explicitly.")
-para("The results depend on a single adaptation run per stage, limited dictionaries and short sampled passages. The heuristic Latin-script test is not a language identifier. Exact hash checks verify the reported partitions but do not quantify paraphrase or near-duplicate leakage. The 18 reference lists were reused during development, so their results are descriptive. A larger blind annotation study should include target-sense ambiguity, context-sensitive substitutions, agreement between reviewers and domain-level reporting.")
+para("The first two stages each used one run. The three final-stage repetitions share both earlier checkpoints. The short source passages and limited dictionaries restrict the generality of these comparisons. The heuristic Latin-script test is not a language identifier. Exact hash checks verify the reported partitions but do not quantify paraphrase or near-duplicate leakage. The 18 reference lists were reused during development, so their results are descriptive. A larger blind annotation study should include target-sense ambiguity, context-sensitive substitutions, agreement between reviewers and domain-level reporting.")
 heading("6. Conclusions")
-para("Training mBERT on streamed Digitaluz passages and adding surface-context counts increased constrained recovery from 837 to 931 first choices in 1404 cases. Training on whole dictionary spans raised exact simultaneous recovery from 1 to 32 of 100 observed multiword spans. The strongest sequential substitute ranker and the dictionary each selected 15 accepted alternatives in the 18 exploratory sentences. The prototype uses longest-match lookup, finite-state affix analysis and cached embeddings to produce dictionary glosses while retaining unsupported forms for fingerspelling. The distilled configuration reduces CPU cost for deployment scenarios where a separate sentence encoder is impractical.")
+para("Training BERT to compare members of the same Uzbek synonym family improved original-word recovery over equal-budget MLM adaptation by 3.54 points on the original panel and 1.34 points on new documents. A frequency-based control remained stronger on both panels. When the task required a different word, a three-run comparison showed no average advantage of the ranking term on one-sided corpus evidence and an uncertain effect with two neighbors. The best local probe results tied dictionary order. Independent assessment of meaning preservation is the next requirement for a semantic claim.")
+para("The gloss experiment located a different constraint. Under an unchanged dictionary, changing the model weights did not expand coverage. The four additional entries and context rules raised overall coverage from 25.55% to 26.71%. The explicit handling of rivojlanib borish illustrates how grammatical interpretation, inventory membership and a decision to retain unsupported words can be audited separately. The resulting output is a lexical aid for subsequent review by signers.")
 para("Data Availability Statement. The Digitaluz source and the release revision are listed in the manifest. The repository provides scripts, checksums and aggregate results. Local synonym and sign dictionaries, substitution annotations and trained weights are required to reproduce all predictions and runtime experiments. Code: https://github.com/Dilsamtuit/Bert-MLM-sinonim", "6.2_back_matter")
+para("Use of generative AI. OpenAI Codex assisted with software implementation, experiment execution, literature retrieval and drafting. All experimental counts in the tables derive from the saved runs or corpus queries. Independent language and sign expert review remains outstanding.", "6.2_back_matter")
 heading("Abbreviations")
-para("MLM, masked language model. MRR, mean reciprocal rank. P95, 95th percentile. RSS, resident set size. SBERT, Sentence-BERT.")
+para("FSM, finite-state machine. MLM, masked language model. MRR, mean reciprocal rank. P95, 95th percentile. RSS, resident set size. SBERT, Sentence-BERT.")
 heading("Appendix A. Reproducibility")
 para("The verified manifest and random seeds reproduce the source partition. Record identifiers and sentence hashes are generated locally. The model weight SHA-256 fingerprints below identify the checkpoints loaded for the paired test.")
 para("Stage 1: " + before["sha256"])
@@ -269,6 +275,7 @@ references = [
     "Reimers, N.; Gurevych, I. Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. EMNLP-IJCNLP, 2019. https://aclanthology.org/D19-1410/",
     "Sanh, V.; Debut, L.; Chaumond, J.; Wolf, T. DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter. arXiv, 2019. https://arxiv.org/abs/1910.01108"
 ]
+references.extend(study.REFERENCES)
 for i, text in enumerate(references, 1):
     para(f"{i}. {text}", "8.1_references")
 
@@ -277,6 +284,7 @@ def insert_expanded_analysis():
     """Place each reviewed addition at the end of its corresponding section."""
     source = "\n".join((root / name).read_text(encoding="utf-8-sig")
                        for name in ("mdpi_expansion.md", "mdpi_supplement.md"))
+    source = source.replace("@@ 3.1. Corpus", study.RELATED + "\n@@ 3.1. Corpus")
     block_table_count = 0
     paragraphs = doc.paragraphs
     for section in source.strip().split("@@ ")[1:]:
@@ -355,13 +363,36 @@ def plot_subgroups(groups):
 
 insert_expanded_analysis()
 
-output = Path(sys.argv[1]) if len(sys.argv)>1 else root/"Maqola"/"Maqola_MDPI.docx"
-output.parent.mkdir(exist_ok=True)
+# Number references in order of first mention after the optional material is in place.
+paragraphs=doc.paragraphs
+end=next(i for i,p in enumerate(paragraphs) if p.text=="References")
+order=[]
+for p in paragraphs[:end]:
+    for n in re.findall(r"\[(\d+)\]",p.text):
+        if int(n) not in order:
+            order.append(int(n))
+assert sorted(order)==list(range(1,len(references)+1)), order
+for p in paragraphs[:end]:
+    for run in p.runs:
+        if "[" in run.text:
+            run.text=re.sub(r"\[(\d+)\]",lambda m: f"[{order.index(int(m[1]))+1}]",run.text)
+for i,n in enumerate(order,1):
+    p=paragraphs[end+i]
+    p.text=f"{i}. "+references[n-1].replace("; ",", ")
+    for run in p.runs:
+        run.font.size=Pt(9)
+    p.paragraph_format.keep_together=True
+    p.paragraph_format.keep_with_next=False
+for p in paragraphs[:end]:
+    if "heading" in p.style.name:
+        p.paragraph_format.keep_with_next=True
+output = Path(sys.argv[1]) if len(sys.argv)>1 else root/"Maqola"/"Q1"/"Maqola_MDPI.docx"
+output.parent.mkdir(parents=True,exist_ok=True)
 doc.save(output)
 assert zipfile.ZipFile(output).testzip() is None
 reloaded = Document(output)
-assert len(reloaded.tables) == 8 and len(reloaded.inline_shapes) == 3
+assert len(reloaded.tables) == 13 and len(reloaded.inline_shapes) == 4
 saved_text = "\n".join(p.text for p in reloaded.paragraphs)
-assert "15 accepted" in saved_text and "Repositories" not in saved_text
+assert "DUNYO SPORT RIVOJLANISH DAVOM ETISH YO‘NALISHI" in saved_text and "15 accepted" in saved_text and "Repositories" not in saved_text
 assert reloaded.paragraphs[1].style.name == "MDPI_1.2_title"
 print(output, len(reloaded.paragraphs), len(reloaded.tables), len(reloaded.inline_shapes))

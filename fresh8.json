@@ -1,0 +1,54 @@
+{
+  "revision": "69767c13e8b22eba7ac23ce1e99bb72a6e048cf0",
+  "n": 1548,
+  "shard_cap": 400,
+  "scan_limit": 20000,
+  "by_manifest_index": {
+    "60": {
+      "scanned": 3051,
+      "selected": 400,
+      "excluded_id": 300,
+      "excluded_text": 12
+    },
+    "61": {
+      "scanned": 20000,
+      "selected": 0,
+      "excluded_id": 36
+    },
+    "62": {
+      "scanned": 2848,
+      "selected": 348,
+      "excluded_id": 300,
+      "excluded_text": 14
+    },
+    "63": {
+      "scanned": 920,
+      "selected": 400,
+      "excluded_id": 300,
+      "excluded_text": 1
+    },
+    "64": {
+      "scanned": 3168,
+      "selected": 0,
+      "excluded_id": 132,
+      "excluded_text": 2
+    },
+    "65": {
+      "scanned": 926,
+      "selected": 400,
+      "excluded_id": 300,
+      "excluded_text": 21
+    }
+  },
+  "distinct_target_lemmas": 90,
+  "routes": {
+    "fsm": 399,
+    "exact": 1149
+  },
+  "previous_ids": 37746,
+  "previous_hashes": 37746,
+  "probe_sentences": 18,
+  "shared_ids": 0,
+  "shared_normalized_texts": 0,
+  "index_sha256": "3fbfafcc983b4470fc1d22c7591921c0f4ae1b6d03f3d07d2bc027c0b71d3ed2"
+}

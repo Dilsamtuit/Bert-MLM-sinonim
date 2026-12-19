@@ -1,0 +1,8 @@
+{
+  "heads": ["dunyo", "rivojlanish", "davom etish", "yo‘nalishi"],
+  "converbs": {"rivojlanib": "rivojlanish"},
+  "process_contexts": ["rivojlanib", "o‘sib", "kengayib", "kamayib", "ortib", "kuchayib", "ko‘payib"],
+  "auxiliary_forms": ["borish", "bormoq", "bormoqda", "bordi", "boradi", "borgan", "borayotgan"],
+  "continuation": "davom etish",
+  "equivalents": {"tendensiya": "yo‘nalish"}
+}

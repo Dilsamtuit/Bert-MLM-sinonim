@@ -1,6 +1,7 @@
 from unittest import TestCase
 from morphology import Dictionary,restore
 from gloss8 import GlossEngine
+from gloss_policy import GlossPolicy
 
 class MorphologyTests(TestCase):
     def test_chain(self):
@@ -17,6 +18,7 @@ class MorphologyTests(TestCase):
         self.assertEqual(len(list(d.scan('katta, uyda'))),2)
     def test_case(self):
         e=GlossEngine.__new__(GlossEngine)
+        e.policy=GlossPolicy(None)
         e.syn={};e.light=True;e.dictionary=Dictionary(['kitob']);e.idx={'kitob':0};e.model=None
         r=e.translate('KITOBLARIMIZDAN, QWERTY!')
         self.assertEqual(r['gloss_text'],'KITOB qwerty')

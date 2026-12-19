@@ -10,3 +10,5 @@ data/
 models/
 *.safetensors
 *.bin
+Maqola/Q1/*.docx
+~$*.docx

@@ -1,0 +1,17 @@
+{
+  "name": "distilbert/distilbert-base-multilingual-cased",
+  "params": 135445755,
+  "load": 0.4901415000003908,
+  "median": 76.71564999964176,
+  "p95": 162.41679999984626,
+  "correct": 13,
+  "rss": 1302.7890625,
+  "glossmedian": 0.22709999939252157,
+  "glossrss": 1303.7734375,
+  "routes": {
+    "fingerspell": 160,
+    "fsm": 18,
+    "exact": 52,
+    "synonym": 2
+  }
+}

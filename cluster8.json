@@ -1,0 +1,208 @@
+{
+  "train_passages": 36342,
+  "recovery_rows_sha256": "3b19f014c0520507b06f07713334ccb9ecad47dab6c9f498cf1ec524138b4f88",
+  "probe_rows_sha256": "636a9e77541b75aaa75b94fcf63f6c974ce9b9e64c7729e06d9eeea070f95bd6",
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 37,
+    "method": "paired cluster percentile"
+  },
+  "recovery": {
+    "n": 1404,
+    "top1": {
+      "unigram": 1009,
+      "context": 969,
+      "context_then_unigram": 1100,
+      "stage1": 868,
+      "stage2": 923
+    },
+    "tied_on_context": {
+      "n": 464,
+      "top1": {
+        "unigram": 296,
+        "context": 168,
+        "context_then_unigram": 299,
+        "stage1": 253,
+        "stage2": 267
+      }
+    },
+    "lemma": {
+      "clusters": 89,
+      "macro": {
+        "unigram": 0.4759477428472206,
+        "context": 0.5697326824171947,
+        "context_then_unigram": 0.5749849682309565,
+        "stage1": 0.4392442057619869,
+        "stage2": 0.4292610418792558
+      },
+      "improved_equal_worse": [
+        23,
+        47,
+        19
+      ],
+      "leave_one_out_micro_delta_range": [
+        0.029455081001472753,
+        0.044700793078586876
+      ],
+      "stage2_minus_stage1": {
+        "micro": 0.03917378917378917,
+        "micro_ci95": [
+          0.004078178834020526,
+          0.07219434800850173
+        ],
+        "macro": -0.009983163882731096,
+        "macro_ci95": [
+          -0.050139145837270666,
+          0.026578447860620774
+        ]
+      },
+      "stage2_minus_context_then_unigram": {
+        "micro": -0.12606837606837606,
+        "micro_ci95": [
+          -0.2369312833120001,
+          -0.02731714994491454
+        ],
+        "macro": -0.14572392635170073,
+        "macro_ci95": [
+          -0.23942069578524788,
+          -0.0512908386077925
+        ]
+      }
+    },
+    "synonym_component": {
+      "clusters": 38,
+      "macro": {
+        "unigram": 0.750000588480779,
+        "context": 0.6686382253425898,
+        "context_then_unigram": 0.776012763733283,
+        "stage1": 0.552405296982913,
+        "stage2": 0.5730526429955414
+      },
+      "improved_equal_worse": [
+        16,
+        15,
+        7
+      ],
+      "leave_one_out_micro_delta_range": [
+        0.029476787030213707,
+        0.043509789702683106
+      ],
+      "stage2_minus_stage1": {
+        "micro": 0.03917378917378917,
+        "micro_ci95": [
+          0.010195701357466063,
+          0.0725774852480732
+        ],
+        "macro": 0.02064734601262834,
+        "macro_ci95": [
+          -0.024207864891311416,
+          0.06203978925840882
+        ]
+      },
+      "stage2_minus_context_then_unigram": {
+        "micro": -0.12606837606837606,
+        "micro_ci95": [
+          -0.18896867338231169,
+          -0.08576903512431476
+        ],
+        "macro": -0.2029601207377417,
+        "macro_ci95": [
+          -0.3098810917771499,
+          -0.0942148798037144
+        ]
+      }
+    },
+    "train_lemma_surface_frequency": {
+      "0-10": {
+        "n": 57,
+        "top1": {
+          "unigram": 23,
+          "context": 36,
+          "context_then_unigram": 31,
+          "stage1": 25,
+          "stage2": 21
+        }
+      },
+      "11-100": {
+        "n": 278,
+        "top1": {
+          "unigram": 158,
+          "context": 135,
+          "context_then_unigram": 185,
+          "stage1": 153,
+          "stage2": 146
+        }
+      },
+      "101+": {
+        "n": 1069,
+        "top1": {
+          "unigram": 828,
+          "context": 798,
+          "context_then_unigram": 884,
+          "stage1": 690,
+          "stage2": 756
+        }
+      }
+    },
+    "exclude_most_frequent_test_lemmas": {
+      "2": {
+        "n": 1204,
+        "top1": {
+          "unigram": 857,
+          "context": 819,
+          "context_then_unigram": 939,
+          "stage1": 695,
+          "stage2": 736
+        }
+      },
+      "10": {
+        "n": 705,
+        "top1": {
+          "unigram": 431,
+          "context": 457,
+          "context_then_unigram": 512,
+          "stage1": 350,
+          "stage2": 354
+        }
+      }
+    }
+  },
+  "substitution": {
+    "n": 18,
+    "top1": {
+      "unigram": 11,
+      "context": 9,
+      "context_then_unigram": 10,
+      "stage1": 11,
+      "stage2": 11,
+      "dictionary_order": 15,
+      "sequential_stage1": 15,
+      "sentence_encoder": 14,
+      "rank_fusion": 15
+    },
+    "tied_on_context": {
+      "n": 13,
+      "top1": {
+        "unigram": 8,
+        "context": 7,
+        "context_then_unigram": 8,
+        "stage1": 8,
+        "stage2": 8
+      }
+    },
+    "discriminating": {
+      "n": 12,
+      "top1": {
+        "unigram": 5,
+        "context": 3,
+        "context_then_unigram": 4,
+        "stage1": 5,
+        "stage2": 5,
+        "dictionary_order": 9,
+        "sequential_stage1": 9,
+        "sentence_encoder": 8,
+        "rank_fusion": 9
+      }
+    }
+  }
+}

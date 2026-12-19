@@ -1,0 +1,17 @@
+{
+  "name": "models/lex8-39",
+  "params": 177974523,
+  "load": 0.4298370000014984,
+  "median": 113.43324999961624,
+  "p95": 244.1640000015468,
+  "correct": 15,
+  "rss": 1465.66015625,
+  "glossmedian": 28.301549999923736,
+  "glossrss": 1809.125,
+  "routes": {
+    "fingerspell": 160,
+    "fsm": 18,
+    "exact": 52,
+    "synonym": 2
+  }
+}

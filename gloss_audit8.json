@@ -1,0 +1,111 @@
+{
+  "legacy": {
+    "original": {
+      "routes": {
+        "fingerspell": 19392,
+        "fsm": 2611,
+        "exact": 3715,
+        "synonym": 277
+      },
+      "words": 25995,
+      "matched": 6603,
+      "heads": 1362,
+      "gains": 0,
+      "losses": 0
+    },
+    "fresh": {
+      "routes": {
+        "fsm": 2755,
+        "fingerspell": 20116,
+        "exact": 3945,
+        "synonym": 257
+      },
+      "words": 27073,
+      "matched": 6957,
+      "heads": 1362,
+      "gains": 0,
+      "losses": 0
+    }
+  },
+  "trained": {
+    "original": {
+      "routes": {
+        "fingerspell": 19392,
+        "fsm": 2611,
+        "exact": 3715,
+        "synonym": 277
+      },
+      "words": 25995,
+      "matched": 6603,
+      "heads": 1362,
+      "gains": 0,
+      "losses": 0
+    },
+    "fresh": {
+      "routes": {
+        "fsm": 2755,
+        "fingerspell": 20116,
+        "exact": 3945,
+        "synonym": 257
+      },
+      "words": 27073,
+      "matched": 6957,
+      "heads": 1362,
+      "gains": 0,
+      "losses": 0
+    }
+  },
+  "project": {
+    "original": {
+      "routes": {
+        "fingerspell": 19108,
+        "exact": 3770,
+        "fsm": 2679,
+        "converb": 13,
+        "continuation": 19,
+        "synonym": 406
+      },
+      "words": 25995,
+      "matched": 6887,
+      "heads": 1366,
+      "gains": 284,
+      "losses": 0
+    },
+    "fresh": {
+      "routes": {
+        "fsm": 2826,
+        "fingerspell": 19785,
+        "exact": 4002,
+        "synonym": 452,
+        "converb": 3,
+        "continuation": 5
+      },
+      "words": 27073,
+      "matched": 7288,
+      "heads": 1366,
+      "gains": 331,
+      "losses": 0
+    }
+  },
+  "full": {
+    "output": "DUNYO SPORT RIVOJLANISH DAVOM ETISH YO‘NALISHI",
+    "routes": [
+      "exact",
+      "fsm",
+      "converb",
+      "continuation",
+      "synonym"
+    ]
+  },
+  "light": {
+    "output": "DUNYO SPORT RIVOJLANISH DAVOM ETISH YO‘NALISHI",
+    "routes": [
+      "exact",
+      "fsm",
+      "converb",
+      "continuation",
+      "synonym"
+    ]
+  },
+  "policy_sha256": "bee2ce322f2d3b765fff3f8eee5ee97ce37a7e42e52f215e56c092520103284e"
+}

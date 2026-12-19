@@ -1,13 +1,16 @@
-﻿import os,sys,time,statistics,psutil,json
+import os,sys,time,statistics,psutil,json
 from pathlib import Path
 import torch
-from gloss8 import whole_scores,GlossEngine
+from gloss8 import whole_scores,GlossEngine,POLICY
 from morphology import *
 from app import load_model
 torch.set_num_threads(2)
 kind=sys.argv[1]
-light=kind=='distil'
-name='distilbert/distilbert-base-multilingual-cased' if light else 'models/mlm8'
+if kind not in ("distil","full","project","project_distil"):
+    raise SystemExit("Use distil, full, project or project_distil")
+project=kind.startswith("project")
+light=kind.endswith("distil")
+name='distilbert/distilbert-base-multilingual-cased' if light else ('models/lex8-39' if project else 'models/mlm8')
 start=time.perf_counter()
 m=load_model(name)
 assert m[1].device.type=='cpu'
@@ -28,7 +31,7 @@ for epoch in range(4):
     if epoch:ts.append(1000*(time.perf_counter()-start))
     correct+=int(options[max(range(len(scores)),key=scores.__getitem__)] in g)
 result=dict(name=name,params=sum(p.numel() for p in m[1].parameters()),load=load,median=statistics.median(ts),p95=sorted(ts)[51],correct=correct,rss=psutil.Process().memory_info().rss/2**20)
-engine=GlossEngine(light=light)
+engine=GlossEngine(light=light,checkpoint=name,policy=POLICY if project else None)
 times=[]
 from collections import Counter
 counts=Counter()

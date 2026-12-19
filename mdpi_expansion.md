@@ -92,7 +92,7 @@ The transition system starts at the right edge because outer inflections are enc
 | 5 | Selected verbal ending removed | -di, -gan, -moqda | 6 |
 | 6 | Negation removed | -ma | Stop |
 
-For example, yordamlarimizdan can be examined in the order -dan, -imiz, -lar. The remaining form yordam is then checked. The stored suffix chain is written in the forward sequence, lar + imiz + dan, which makes it available for inspection and limited reconstruction. The example illustrates an allowed transition sequence. It is not a participant in the corpus-based evaluation.
+Table 1 lists the allowed transitions. For example, yordamlarimizdan can be examined in the order -dan, -imiz, -lar. The remaining form yordam is then checked. The stored suffix chain is written in the forward sequence, lar + imiz + dan, which makes it available for inspection and limited reconstruction. The example illustrates an allowed transition sequence. It is not a participant in the corpus-based evaluation.
 
 An unconditional suffix remover could strip a word that happens to end in the same letters. The exact key test protects known surface sequences and the lexical validation rejects many accidental stems. The implementation also checks selected dative and possessive allomorphs. For candidate restoration, it chooses the dative variant by the new stem ending and adapts selected possessive endings according to the final vowel. This is a limited procedure. Stem alternations, derived nouns, properly analyzing ambiguous homographs, and context-dependent selection among analyses remain candidate sources of error.
 
@@ -105,7 +105,7 @@ Coverage is calculated over word positions, so a phrase of length three covers t
 @@ 3.3. BERT MLM training and candidate scoring
 ### 3.3.1. Training schedule and objective
 
-The initial model is multilingual cased BERT with its existing vocabulary and MLM head. The adaptation modifies a subset of the parameters. Freezing earlier layers leaves their representations available, while updating the last four encoder blocks and the prediction transformation allows the distribution at masked positions to move toward Digitaluz text. The limited schedule also reduces the cost of each update compared with training the full network. It leaves a single random seed and training budget as limitations of the empirical design.
+The initial model is multilingual cased BERT with its existing vocabulary and MLM head. The adaptation modifies a subset of the parameters. Freezing earlier layers leaves their representations available, while updating the last four encoder blocks and the prediction transformation allows the distribution at masked positions to move toward Digitaluz text. The limited schedule also reduces the cost of each update compared with training the full network. These first two stages each use a single seed. The matched repetitions in Section 3.5 vary only the final stage.
 
 Under the first masking schedule, positions are chosen individually. The masked tensor, attention mask, and original labels are constructed from the same batch. The loss is the average negative log probability of the original tokens at selected positions. Positions outside the mask carry context but have no direct contribution to that loss. Original token identity is essential to constructing the labels in the recovery objective. It does not mean that identifying a synonym was part of the optimization target.
 
@@ -121,7 +121,7 @@ The second schedule begins from the first trained checkpoint. A longest-match sc
 | Learning rate | 0.00001 | 0.000005 |
 | Seed | 37 | 38 |
 
-The training curves contain batch-level cross-entropy values and a moving average intended to show the broad behavior of each run. Different masks make the two curves unsuitable as direct measures of comparative prediction quality. The selected checkpoints were saved at the end of each schedule and reloaded for the reported evaluations. This reduces the risk of inadvertently mixing results from a training process with weights from a different checkpoint. It does not establish that the final update is an optimal stopping point.
+Table 2 summarizes the initial adaptation settings. The training curves contain batch-level cross-entropy values and a moving average intended to show the broad behavior of each run. Different masks make the two curves unsuitable as direct measures of comparative prediction quality. The selected checkpoints were saved at the end of each schedule and reloaded for the reported evaluations. This reduces the risk of inadvertently mixing results from a training process with weights from a different checkpoint. It does not establish that the final update is an optimal stopping point.
 
 ### 3.3.2. Algorithm 3. Candidate placement and token masking
 
@@ -217,7 +217,7 @@ End-to-end measurements combine the scanner, finite-state matching, embedding qu
 
 Several features of the experimental design limit the inference. The 18 labeled sentences give an empirical count for a particular local dictionary and target selection. The larger corpus partition provides a precise descriptive recovery estimate for the tested inputs, but it weights repeated families by their number of occurrences. Multiple items from shared domains and families can be correlated. The large sample size should not be confused with an equally large number of independent Uzbek senses.
 
-The paired exact test models the number of changes in each direction among discordant cases. It is sensitive to the independence assumption and to the way the target was selected. To make uncertainty more realistic in a future run, lexical families and source shards can serve as clustering units. Repeated seeds would address uncertainty from optimization. For deployment where the strongest claim is robustness to new domains, entire domains can be held out and results reported per domain before being pooled.
+The paired exact test models the number of changes in each direction among discordant cases. It is sensitive to the independence assumption and to the way the target was selected. The paired bootstrap groups overlapping synonym families. The three repeated runs describe variation in the final training stage. Both analyses leave open the question of variation across source domains. For deployment where the strongest claim is robustness to new domains, entire domains can be held out and results reported per domain before being pooled.
 
 Absence of a duplicate hash establishes that no identical normalized token sequence passed into both partitions. It does not identify overlapping paragraphs, copied statements with small edits, translations, or widely repeated clichés. A follow-up study could estimate near-duplicate rates with lexical signatures while retaining the fixed manifest and preventing repeated storage of source text. Such a check would complement rather than replace exact digest verification.
 
@@ -229,14 +229,7 @@ Absence of a duplicate hash establishes that no identical normalized token seque
 3. Use Stage 1 training and the lighter suffix routine for the normalized count table. Preserve the count artifact and the first saved checkpoint. Train Stage 2 on dictionary spans selected from the same training partition.
 4. Reopen the evaluation sentences by document identifier and fragment digest. Recompute recovery, substitution, phrase reconstruction and lexical coverage using their documented candidate rules.
 5. For timing, start separate CPU processes and set two compute threads. Report warm-up separately from scoring observations, and retain the exact model identifier for each mode.
-6. Generate the manuscript tables from the checked JSON artifacts and the training figures from logged cross-entropy. The article can be rebuilt without reading the full corpus if the artifacts are already present.
+6. Train the matched final-stage runs for seeds 39, 40 and 41. Check the additional panel index and rebuild the independent context counts. Replay all saved ranks and the three gloss configurations.
+7. Generate the manuscript tables from the checked JSON artifacts and the training figures from logged cross-entropy. The article can be rebuilt without reading the full corpus if the artifacts are already present.
 
 The manifest, corpus sampler, evaluator and checkpoint hashes form a provenance chain. The article's recovery rankings come from the stored score report, while the recorded paired ranks identify which cases changed between full-mask stages. Training logs record loss per update and the optimizer step count. The versioned corpus files and local dictionaries are needed to reconstruct predictions. Large Parquet shards and weight files are retained locally.
-
-### Appendix A.2. Recommended reporting schema for extensions
-
-A replication should state the number of bytes and source files selected, the number of fragments read by training, the number of fragments selected for validation and test, and the eligible target or span count. It should also record how labels were obtained and how orthographic variants were normalized. Parameters should describe the frozen layers, effective batch size, masking policy, stopping rule and seed. Device claims should state host model, thread count, software versions, setting of the tokenizer and number of repetitions.
-
-Per-example records can identify the hashed sentence, target offsets, label source, normalized candidates, rank for each method, and reason why a candidate was excluded. Such records allow coverage and ranking quality to be recalculated while avoiding a second public copy of every sentence. For gloss output, recording exact, finite-state, synonym and fallback routes permits targeted error analysis. Acceptability of semantic neighbors can be audited independently of their cosine score.
-
-A deployment report should separate model load time, scoring time, lexicon cache construction, end-to-end time and peak or resident memory measurements. A multiprocessing or concurrent run can produce measurements that differ from a single request. The operating profile should also report the ratio of requests requiring any MLM work, because this proportion governs real user experience when the dictionary shortcut handles most inputs.
