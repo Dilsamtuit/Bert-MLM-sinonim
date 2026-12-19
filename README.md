@@ -1,6 +1,6 @@
 # O‘zbekcha sinonim tanlash
 
-[Ilmiy maqola](maqola.md) · Python 3.11 · Tkinter · PyTorch
+[Yagona Word maqolasi](Maqola_IMRAD.docx) · [Maqola matni](maqola.md) · Python 3.11 · Tkinter · PyTorch
 
 Windows PowerShell uchun
 
@@ -52,7 +52,7 @@ Oddiy rejimda ko‘pi bilan 4 variant, keng rejimda 114 ta so‘z bor. Qamrov mo
 
 ## Digitaluz MLM va SBERT tajribasi
 
-[Word maqolasi](Maqola_IMRAD.docx) · 18 tabiiy va 24 sun’iy gap. Birinchi bosqichdagi uchlik Top-1 natijasi 16/18 va 16/24. Mustaqil tasdiqlash zarur.
+18 tabiiy va 24 sun’iy gap. Birinchi bosqichdagi uchlik Top-1 natijasi 16/18 va 16/24. Mustaqil tasdiqlash zarur.
 
 Mahalliy data/clean Parquet fayllari, data/10000.json, data/digitaluz.tsv, data/test.tsv va lug‘atlar kerak. CUDA BF16 muhitida train_mlm.py, compare_sbert.py, ensemble.py, round2.py, ensemble2.py ketma-ket bajariladi. Word faylini yaratish uchun python-docx va article_build.py ishlatiladi.
 
@@ -62,3 +62,6 @@ print(recommend("Bu chiroyli bog‘.", "chiroyli"))
 ```
 
 XLM-R sinovi uchun python xl.py buyrug‘ini bajaring. python xl.py "Bu chiroyli bog‘." "chiroyli" uchta reytingni chiqaradi. Tartib XLM-R, teskari o‘rinlar yig‘indisi va o‘rinlar yig‘indisidan iborat. xl_final_results.json ichida 0 maqbul javob topilmaganini bildiradi.
+
+
+BERT MLMning 200 qadamdan keyingi Top-1 natijasi Digitaluz uchun 13/18, sun’iy sinovda 16/24. Tanlov natijaga ta’sir qiladigan tabiiy gaplarda aniqlik 5/12 dan 7/12 ga o‘zgardi. O‘rinlar va ballar substitution_results.json da saqlangan.
