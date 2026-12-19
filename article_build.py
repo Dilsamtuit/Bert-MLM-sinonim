@@ -9,7 +9,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent
 paper = (ROOT / "maqola.md").read_text(encoding="utf-8-sig")
-out = ROOT / "Maqola_TATU.docx"
+out = ROOT / "Maqola" / "Maqola_TATU.docx"
+out.parent.mkdir(exist_ok=True)
 d = Document()
 d.core_properties.title = paper.splitlines()[2][2:]
 d.core_properties.author = ""
@@ -85,7 +86,7 @@ def render_table(rows):
         for j, (c, val) in enumerate(zip(row.cells, values)):
             c.width = Cm(widths[j])
             p = c.paragraphs[0]
-            p.paragraph_format.keep_with_next = i < len(rows)-1
+            p.paragraph_format.keep_with_next = i == 0
             p.alignment = 0 if not j or len(d.tables) == 1 else 1
             p.paragraph_format.line_spacing = 1
             p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(3)
