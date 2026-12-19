@@ -1,6 +1,6 @@
 # O‘zbekcha sinonim tanlash
 
-[Yagona Word maqolasi](Maqola_IMRAD.docx) · [Maqola matni](maqola.md) · Python 3.11 · Tkinter · PyTorch
+[Yagona Word maqolasi](Maqola_TATU.docx) · [Maqola matni](maqola.md) · Python 3.11 · Tkinter · PyTorch
 
 Windows PowerShell uchun
 
